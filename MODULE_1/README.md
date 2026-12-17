@@ -317,7 +317,16 @@ The MSB shows the sign: 0 for zero and positive numbers, and 1 for negative numb
 
 ### L3 - Lab For Signed And Unsigned Numbers
 
-#### Unsigned numbers: `unsignedHighest.c`
+A 64-bit register can hold 2<sup>64</sup> different bit patterns. The range depends on whether they are read as unsigned or signed.
+
+- **Unsigned:** 0 to 2<sup>64</sup> - 1
+- **Signed (two's complement):** -2<sup>63</sup> to 2<sup>63</sup> - 1. The MSB is the sign bit (0 = zero or positive, 1 = negative).
+
+#### 1. Unsigned numbers: `unsignedHighest.c`
+
+```bash
+vim unsignedHighest.c
+```
 
 ```c
 #include <stdio.h>
@@ -330,52 +339,71 @@ int main() {
 }
 ```
 
+Compile and run (repeated after every change):
+
 ```bash
 riscv64-unknown-elf-gcc -Ofast -mabi=lp64 -march=rv64i -o unsignedHighest.o unsignedHighest.c
 spike pk unsignedHighest.o
 ```
 
-I then changed the `max` line and ran the program again each time:
+Output: `18446744073709551615`, which is 2<sup>64</sup> - 1.
 
-| Expression | Data type | Output | What it shows |
-|---|---|---|---|
-| `pow(2,64) -1` | `unsigned long long int` | 18446744073709551615 | Highest unsigned 64-bit number |
-| `pow(2,127) -1` | `unsigned long long int` | 18446744073709551615 | Too big for 64 bits, so the highest number stays the same |
-| `pow(2,10) -1` | `unsigned long long int` | 1023 | Fits in 64 bits, so it is stored exactly |
-| `pow(2,10) * -1` | `unsigned long long int` | 0 | An unsigned type cannot hold a negative number |
-| `pow(2,10) * -1` | `long long int` | -1024 | A signed type can hold a negative number |
-
-For the last row, I also changed the format specifier from `%llu` to `%lld`.
-
-> **Note:** `pow()` returns a `double`. The C standard does not define what happens when a `double` is too large or too small for the integer type. In this setup, the result was limited to the nearest end of the range.
-
-#### Signed numbers: `signedHighest.c`
-
-My first version used an `(int)` cast:
+**Change 1:** Used 2<sup>127</sup> to show that the highest number remains the same.
 
 ```c
-long long int max = (int) (pow(2,63) -1);
-long long int min = (int) (pow(2,63) * -1);
+unsigned long long int max = (unsigned long long int) (pow(2,127) -1);
 ```
 
-Output:
+Output: `18446744073709551615`. The value is too big for 64 bits, so it stays at the maximum.
 
-```text
-highest number represented by long long int is 2147483647
-lowest number represented by long long int is -2147483648
+**Change 2:** Used a smaller value that fits in 64 bits.
+
+```c
+unsigned long long int max = (unsigned long long int) (pow(2,10) -1);
 ```
 
-This is wrong for `long long int`. The `(int)` cast limits the value to 32 bits, so these are the limits of `int`.
+Output: `1023`
 
-The corrected program uses a `(long long int)` cast:
+**Change 3:** Tried to store a negative number in an unsigned type.
+
+```c
+unsigned long long int max = (unsigned long long int) (pow(2,10) * -1);
+```
+
+Output: `0`. An unsigned type cannot represent negative numbers.
+
+**Change 4:** Changed to a signed type and `%lld` to represent the negative number.
 
 ```c
 #include <stdio.h>
 #include <math.h>
 
 int main() {
-        long long int max = (long long int) (pow(2,63) -1);
-        long long int min = (long long int) (pow(2,63) * -1);
+        long long int max = (long long int) (pow(2,10) * -1);
+        printf("highest number represented by long long int is %lld\n", max);
+        return 0;
+}
+```
+
+Output: `-1024`
+
+> **Note:** `pow()` returns a `double`. The C standard does not define what happens when a `double` is too large or too small for the integer type. In this setup, the result was limited to the nearest end of the range.
+
+#### 2. Signed numbers: `signedHighest.c`
+
+```bash
+vim signedHighest.c
+```
+
+**First attempt, using an `(int)` cast:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+
+int main() {
+        long long int max = (int) (pow(2,63) -1);
+        long long int min = (int) (pow(2,63) * -1);
         printf("highest number represented by long long int is %lld\n", max);
         printf("lowest number represented by long long int is %lld\n", min);
         return 0;
@@ -390,13 +418,41 @@ spike pk signedHighest.o
 Output:
 
 ```text
+highest number represented by long long int is 2147483647
+lowest number represented by long long int is -2147483648
+```
+
+This is wrong for `long long int`. The `(int)` cast limits the value to 32 bits, so these are the limits of `int`.
+
+**Corrected code, using a `(long long int)` cast:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+
+int main() {
+        long long int max = (long long int) (pow(2,63) -1);
+        long long int min = (long long int) (pow(2,63) * -1);
+        printf("highest number represented by long long int is %lld\n", max);
+        printf("lowest number represented by long long int is %lld\n", min);
+        return 0;
+}
+```
+
+Compiled and run with the same commands. Output:
+
+```text
 highest number represented by long long int is 9223372036854775807
 lowest number represented by long long int is -9223372036854775808
 ```
 
-This screenshot shows all the outputs for both programs:
+These are the correct 64-bit signed limits, 2<sup>63</sup> - 1 and -2<sup>63</sup>.
 
-![Outputs for unsigned and signed numbers](images/06_signed_unsigned_range.png)
+#### Output screenshot
+
+This screenshot shows the outputs of both programs, including every change:
+
+![Signed and unsigned number outputs](images/06_signed_unsigned_range.png)
 
 #### Range of each data type
 
